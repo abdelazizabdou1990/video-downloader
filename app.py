@@ -25,7 +25,7 @@ ytdlp_loader.setup()  # يجب قبل import yt_dlp لاختيار أحدث نس
 from flask import Flask, jsonify, request, send_file, send_from_directory, abort
 import yt_dlp
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 RESOURCE_DIR = ytdlp_loader.RESOURCE_DIR  # ملفات البرنامج (الواجهة)
 DATA_DIR = ytdlp_loader.DATA_DIR          # الإعدادات و ffmpeg والتحديثات
 
