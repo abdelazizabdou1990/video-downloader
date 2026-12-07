@@ -23,8 +23,18 @@
 
 لا يحتاج تثبيت Python ولا أي برامج أخرى.
 
-## الاستخدام من الموبايل
-شغّل البرنامج على الكمبيوتر، اضغط **«📱 على الموبايل»** وامسح الرمز بكاميرا الموبايل (يجب أن يكون الجهازان على نفس الواي فاي). الملفات تُحفظ مباشرة على الموبايل.
+## 📱 تطبيق أندرويد
+تطبيق مستقل يعمل على الموبايل وحده (بدون كمبيوتر)، بنفس المميزات: البحث، المعاينة، MP4/MP3، تحميل مقطع معيّن، واختيار مكان الحفظ.
+
+1. نزّل **`VideoDownloader-Android.apk`** من صفحة [الإصدارات](../../releases/latest) على الموبايل.
+2. افتح الملف، وإذا طلب الموبايل **«السماح بالتثبيت من هذا المصدر»** وافق.
+3. أسهل طريقة للاستخدام: من يوتيوب أو تيك توك اضغط **«مشاركة»** ثم اختر **«محمّل الفيديوهات»**.
+
+الملفات تُحفظ في مجلد `Download/محمل الفيديوهات` (أو أي مجلد تختاره). يحتاج أندرويد 10 أو أحدث.
+
+## 🍎 آيفون
+آبل لا تسمح بتطبيقات تحميل فيديوهات يوتيوب في متجرها، ولا يمكن تثبيت تطبيق من خارج المتجر بسهولة.
+الحل على الآيفون: شغّل البرنامج على الكمبيوتر، اضغط **«📱 على الموبايل»** وامسح الرمز بكاميرا الآيفون (نفس شبكة الواي فاي)، ثم من Safari اختر **«مشاركة ← إضافة إلى الشاشة الرئيسية»** ليظهر كتطبيق.
 
 ## الاستخدام المسؤول
 هذا البرنامج للاستخدام الشخصي. احترم حقوق أصحاب المحتوى وشروط استخدام المواقع، ولا تُعِد نشر محتوى لا تملك حق نشره.
@@ -33,7 +43,8 @@
 ```bash
 pip install -r requirements.txt
 python app.py          # تشغيل من الكود
-python build.py        # بناء dist/VideoDownloader.exe (يحتاج: pip install -r requirements-build.txt)
+python build.py        # بناء dist/VideoDownloader.exe
+cd android && gradlew assembleRelease   # بناء تطبيق أندرويد (يحتاج Android Studio) (يحتاج: pip install -r requirements-build.txt)
 ```
 مبني باستخدام [yt-dlp](https://github.com/yt-dlp/yt-dlp) و Flask و FFmpeg.
 
@@ -44,4 +55,4 @@ MIT
 
 ---
 
-**Video Downloader** — a free, Arabic-first Windows app to download videos/audio from YouTube, TikTok and 1000+ sites: search by name, preview, MP4/MP3, download only a selected clip, choose save location, and use it from your phone over Wi-Fi. Download `VideoDownloader.exe` from [Releases](../../releases/latest). For personal use; respect copyright.
+**Video Downloader** — a free, Arabic-first Windows app to download videos/audio from YouTube, TikTok and 1000+ sites: search by name, preview, MP4/MP3, download only a selected clip, choose save location, and use it from your phone over Wi-Fi. Download `VideoDownloader.exe` (Windows) or `VideoDownloader-Android.apk` (standalone Android app, Android 10+) from [Releases](../../releases/latest). For personal use; respect copyright.

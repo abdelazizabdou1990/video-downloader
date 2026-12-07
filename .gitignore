@@ -8,3 +8,12 @@ update_state.json
 yt-dlp.zip
 *.spec
 .venv/
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/keystore.properties
+android/*.keystore
+android/.idea/
+*.apk

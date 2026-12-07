@@ -123,8 +123,30 @@ function openModal(it) {
   p.className = "player" + (vertical ? " tall" : "");
   stopClipWatch();
   state.yt = null;
-  const ytId = it.site && /youtube/i.test(it.site) && it.id;
-  p.innerHTML = ytId
+  const ytId = !state.android && it.site && /youtube/i.test(it.site) && it.id;
+  if (state.android) {
+    // داخل التطبيق: يوتيوب يمنع المشغّل المضمّن، فنشغّل رابطًا مباشرًا في مشغّل فيديو عادي
+    p.innerHTML = `${it.thumbnail ? `<img src="${esc(it.thumbnail)}" alt="" referrerpolicy="no-referrer">` : ""}<div class="player-wait"><div class="spinner"></div>جارٍ تجهيز المعاينة…</div>`;
+    api("/api/stream?url=" + encodeURIComponent(it.url)).then(({ src }) => {
+      if (state.current !== it) return;
+      p.innerHTML = `<video controls autoplay playsinline src="${esc(src)}"></video>`;
+      const v = p.querySelector("video");
+      state.yt = {
+        getCurrentTime: () => v.currentTime,
+        seekTo: (t) => { v.currentTime = t; },
+        playVideo: () => v.play(),
+        pauseVideo: () => v.pause(),
+        getDuration: () => v.duration,
+      };
+      v.addEventListener("loadedmetadata", () => { if (!it.duration && isFinite(v.duration)) { it.duration = v.duration; setupClip(it, true); } });
+      document.querySelectorAll(".yt-only").forEach((b) => (b.hidden = false));
+    }).catch(() => {
+      if (state.current !== it) return;
+      const w = p.querySelector(".player-wait");
+      if (w) w.textContent = "تعذّرت المعاينة، لكن يمكنك التحميل مباشرة.";
+    });
+  }
+  else p.innerHTML = ytId
     ? `<div id="ytHost"></div>`
     : it.embed
     ? `<iframe src="${esc(it.embed)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
@@ -147,7 +169,7 @@ function openModal(it) {
       events: { onReady: () => { if (!it.duration) { it.duration = state.yt.getDuration(); setupClip(it, true); } } },
     });
   }).catch(() => { p.innerHTML = `<iframe src="${esc(it.embed)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`; });
-  document.querySelectorAll(".yt-only").forEach((b) => (b.hidden = !ytId));
+  document.querySelectorAll(".yt-only").forEach((b) => (b.hidden = !ytId || state.android));
   setupClip(it);
   $("#modal").showModal();
 }
@@ -275,7 +297,7 @@ $("#btnPlayClip").onclick = () => {
 // ------------------------------------------------------------ downloads
 const askFor = new Set();
 async function saveAs(id, move) {
-  toast("📁 اختر المكان من النافذة التي ظهرت (قد تكون خلف المتصفح)…", 6000);
+  if (!state.android) toast("📁 اختر المكان من النافذة التي ظهرت (قد تكون خلف المتصفح)…", 6000);
   try {
     const r = await api("/api/save-as", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, move }) });
     if (r.cancelled) toast(move ? "بقي الملف في مكانه: " + state.folder : "تم الإلغاء");
@@ -285,7 +307,7 @@ async function saveAs(id, move) {
 }
 
 async function chooseFolder() {
-  toast("📁 اختر المجلد من النافذة التي ظهرت (قد تكون خلف المتصفح)…", 6000);
+  if (!state.android) toast("📁 اختر المجلد من النافذة التي ظهرت (قد تكون خلف المتصفح)…", 6000);
   try {
     const r = await api("/api/choose-folder", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     setFolder(r.folder);
@@ -370,7 +392,7 @@ function renderJobs(jobs) {
     if (j.status === "done") {
       if (state.isLocal) {
         const b = document.createElement("button");
-        b.textContent = "📂 إظهار في المجلد";
+        b.textContent = state.android ? "▶ فتح" : "📂 إظهار في المجلد";
         b.onclick = () => openFolder(j.id);
         acts.appendChild(b);
       }
@@ -439,14 +461,19 @@ $("#q").addEventListener("paste", () => setTimeout(() => { if (isUrl($("#q").val
 $("#chips").onclick = (e) => { const q = e.target.dataset.q; if (q) go(q); };
 $("#btnMore").onclick = () => { state.count = Math.min(50, state.count + 15); search(); };
 
-if (navigator.clipboard && navigator.clipboard.readText) {
-  $("#btnPaste").onclick = async () => {
-    try { const t = await navigator.clipboard.readText(); $("#q").value = t; go(t); }
-    catch { toast("اضغط داخل المربع ثم الصق (Ctrl+V)"); }
-  };
-} else {
-  $("#btnPaste").hidden = true;
+async function readClipboard() {
+  if (state.android) return (await api("/api/clipboard")).text || "";
+  return navigator.clipboard.readText();
 }
+$("#btnPaste").onclick = async () => {
+  try {
+    const t = (await readClipboard()).trim();
+    if (!t) return toast("الحافظة فارغة. انسخ رابط الفيديو أولًا.");
+    $("#q").value = t;
+    go(t);
+  } catch { toast("اضغط داخل المربع ثم الصق (Ctrl+V)"); }
+};
+if (!(navigator.clipboard && navigator.clipboard.readText)) $("#btnPaste").hidden = true;
 
 document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 
@@ -460,8 +487,16 @@ $("#btnPhone").onclick = async () => {
   try {
     const s = await api("/api/status");
     state.isLocal = s.local;
+    state.android = s.platform === "android";
     $("#btnFolder").hidden = !s.local;
-    $("#btnPhone").hidden = !s.local;
+    $("#btnPhone").hidden = !s.local || state.android;
+    if (state.android) {
+      document.body.classList.add("android");
+      $("#btnPaste").hidden = false;
+      $("#btnFolder").textContent = "📂 ملفاتي";
+      $(".hint").textContent = "نصيحة: من يوتيوب أو تيك توك اضغط «مشاركة» ثم اختر «محمّل الفيديوهات».";
+    }
+    if (s.updated) toast("🔄 تم تحديث محرك التحميل لأحدث إصدار.", 5000);
     $("#phoneUrl").textContent = s.phone_url;
     document.querySelectorAll(".pc-only").forEach((e) => (e.hidden = !s.local));
     setFolder(s.folder);

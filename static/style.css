@@ -152,3 +152,7 @@ button.small { padding: .3em .7em; font-size: .85rem; }
 .save-line .path { flex: 1; min-width: 0; font-family: Consolas, monospace; font-size: .85rem; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--muted); font-size: .88rem; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.status, .job-state, .toast { overflow-wrap: anywhere; }
+.player { position: relative; }
+.player video { width: 100%; height: 100%; display: block; background: #000; }
+.player-wait { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: .95rem; }
