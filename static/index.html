@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محمّل الفيديوهات</title>
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="/static/icon.svg" alt="" width="34" height="34">
+    <h1>محمّل الفيديوهات</h1>
+  </div>
+  <div class="top-actions">
+    <button class="ghost" id="btnPhone" hidden title="افتح البرنامج على الموبايل">📱 على الموبايل</button>
+    <button class="ghost" id="btnFolder" hidden title="افتح مجلد التحميلات">📂 مجلد التحميلات</button>
+    <button class="ghost" id="btnDownloads">⬇️ التحميلات <span class="badge" id="dlBadge" hidden>0</span></button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <form id="searchForm" class="search" autocomplete="off">
+      <input id="q" type="search" placeholder="الصق رابط الفيديو هنا، أو اكتب اسم نشيد أو سورة أو أغنية للبحث…" enterkeyhint="search">
+      <button type="button" class="ghost paste" id="btnPaste" title="لصق">📋 لصق</button>
+      <button type="submit" class="primary" id="btnGo">بحث</button>
+    </form>
+    <p class="hint">يدعم يوتيوب، تيك توك، فيسبوك، إنستغرام، X وأكثر من ألف موقع.</p>
+    <div class="chips" id="chips">
+      <button data-q="سورة الكهف">سورة الكهف</button>
+      <button data-q="سورة يس">سورة يس</button>
+      <button data-q="أناشيد بدون موسيقى">أناشيد بدون إيقاع</button>
+      <button data-q="أذكار الصباح">أذكار الصباح</button>
+      <button data-q="رقية شرعية">رقية شرعية</button>
+    </div>
+  </section>
+
+  <section id="status" class="status" hidden></section>
+  <section id="results" class="grid"></section>
+  <div class="more-wrap"><button class="ghost" id="btnMore" hidden>عرض نتائج أكثر</button></div>
+</main>
+
+<!-- نافذة المعاينة والتحميل -->
+<dialog id="modal">
+  <div class="modal-body">
+    <button class="close" id="btnClose" aria-label="إغلاق">✕</button>
+    <div class="player" id="player"></div>
+    <h2 id="mTitle"></h2>
+    <p class="meta" id="mMeta"></p>
+    <div class="range-box">
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="mode" value="full" checked> <span>الفيديو كامل</span></label>
+        <label><input type="radio" name="mode" value="clip"> <span>✂️ مقطع معيّن فقط</span></label>
+      </div>
+      <div id="clipBox" class="clip" hidden>
+        <div class="slider" id="slider">
+          <div class="track"><div class="sel" id="selBar"></div></div>
+          <input type="range" id="rStart" min="0" step="1" aria-label="البداية">
+          <input type="range" id="rEnd" min="0" step="1" aria-label="النهاية">
+        </div>
+        <div class="times">
+          <div class="time-field">
+            <label for="tStart">من</label>
+            <input id="tStart" inputmode="numeric" placeholder="0:00" dir="ltr">
+            <button type="button" class="ghost small yt-only" id="btnNowStart" title="خذ الوقت الحالي من المشغّل">⏱ الآن</button>
+          </div>
+          <div class="time-field">
+            <label for="tEnd">إلى</label>
+            <input id="tEnd" inputmode="numeric" placeholder="النهاية" dir="ltr">
+            <button type="button" class="ghost small yt-only" id="btnNowEnd" title="خذ الوقت الحالي من المشغّل">⏱ الآن</button>
+          </div>
+          <div class="clip-len" id="clipLen"></div>
+        </div>
+        <div class="clip-foot">
+          <button type="button" class="ghost small yt-only" id="btnPlayClip">▶ شغّل المقطع للتجربة</button>
+          <span class="sub">اكتب الوقت مثل 1:30، أو شغّل الفيديو واضغط «⏱ الآن» عند اللحظة المطلوبة.</span>
+        </div>
+      </div>
+    </div>
+    <div class="save-box" id="saveBox">
+      <div class="save-line">
+        <span class="label">📁 مكان الحفظ:</span>
+        <span class="path" id="savePath" dir="ltr"></span>
+        <button type="button" class="ghost small pc-only" id="btnChooseDir">تغيير…</button>
+      </div>
+      <label class="check pc-only"><input type="checkbox" id="askEach"> اسألني أين أحفظ كل ملف (اختيار المكان والاسم بعد التحميل)</label>
+    </div>
+    <div class="dl-box">
+      <div class="dl-row">
+        <span class="label">🎬 فيديو MP4</span>
+        <select id="mQuality"></select>
+        <button class="primary" id="btnVideo">تحميل الفيديو</button>
+      </div>
+      <div class="dl-row">
+        <span class="label">🎵 صوت فقط MP3</span>
+        <span class="sub">مناسب للأناشيد والقرآن</span>
+        <button class="primary alt" id="btnAudio">تحميل الصوت</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- نافذة الموبايل -->
+<dialog id="phoneModal">
+  <div class="modal-body center">
+    <button class="close" data-close>✕</button>
+    <h2>افتح البرنامج على موبايلك</h2>
+    <p>تأكد أن الموبايل متصل بنفس شبكة الواي فاي، ثم امسح الرمز بكاميرا الموبايل:</p>
+    <img id="qrImg" alt="QR" class="qr">
+    <p class="mono" id="phoneUrl"></p>
+    <p class="sub">نصيحة: من قائمة المتصفح في الموبايل اختر «إضافة إلى الشاشة الرئيسية» ليظهر كتطبيق.</p>
+  </div>
+</dialog>
+
+<!-- لوحة التحميلات -->
+<aside id="drawer" class="drawer">
+  <div class="drawer-head">
+    <h3>التحميلات</h3>
+    <button class="close" id="btnDrawerClose">✕</button>
+  </div>
+  <div id="jobs" class="jobs"><p class="empty">لا توجد تحميلات بعد.</p></div>
+</aside>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+build/
+dist/
+bin/
+settings.json
+update_state.json
+yt-dlp.zip
+*.spec
+.venv/
